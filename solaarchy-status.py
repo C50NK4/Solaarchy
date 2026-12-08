@@ -12,6 +12,9 @@ holds the hidraw path of every receiver whose pairings were all read, so a
 device missing from one of them is no longer paired to it. "bluetooth" counts
 the Logitech devices BlueZ has paired, connected or not (0 when BlueZ can't be
 asked): Solaar only sees a Bluetooth device while it is connected.
+"unrecognized" lists the connected Logitech Bluetooth devices the kernel got
+without their ids ([{"address": "AA:BB:...", "name": "..."}]): Solaar can't see
+those until they reconnect.
 
 With --known ID,ID,... (device ids as printed, "" for none), every online
 device not in that list also gets "features": the sorted Solaar names of the
@@ -21,9 +24,9 @@ is read at all.
 
 With --only PATH:NUMBER, just that receiver pairing is read (a device woke, or
 its backlight was switched): {"partial": true, "receivers": [...],
-"devices": [...], "warnings": [...]}, with no "listed" and no "bluetooth", and
-"partial" even when nothing could be read, so the bar keeps every other device
-as it was and retries with a full read.
+"devices": [...], "warnings": [...]}, with no "listed", "bluetooth" or
+"unrecognized", and "partial" even when nothing could be read, so the bar keeps
+every other device as it was and retries with a full read.
 
 Every read's per-device cross-check (see solaarchy_common.consistent) runs only
 while another program may be asking the same receivers (see other_writers):
@@ -38,6 +41,8 @@ import signal
 import subprocess
 import sys
 import time
+
+import solaarchy_common as _common
 
 _stdout = sys.stdout
 
@@ -81,8 +86,9 @@ def _emit(doc):
     _stdout.flush()
 
 
-def _bluetooth_paired():
-    """Logitech devices BlueZ has paired, read-only over the system bus."""
+def _bluetooth():
+    """Logitech devices BlueZ has paired, read-only over the system bus, and the
+    connected ones the kernel got without their ids (see solaarchy_common)."""
     try:
         out = subprocess.run(
             ["busctl", "--system", "--json=short", "--timeout=2", "call", "org.bluez", "/",
@@ -90,18 +96,15 @@ def _bluetooth_paired():
             capture_output=True, text=True, timeout=4, check=True).stdout
         objects = json.loads(out)["data"][0]
     except Exception:
-        return 0
-    count = 0
-    for interfaces in objects.values():
-        dev = interfaces.get("org.bluez.Device1", {})
-        modalias = str(dev.get("Modalias", {}).get("data", "")).lower()
-        if dev.get("Paired", {}).get("data") and modalias.startswith(("usb:v046d", "bluetooth:v046d")):
-            count += 1
-    return count
+        return 0, []
+    logitech = _common.bluez_logitech(objects)
+    paired = sum(1 for d in logitech if d["paired"])
+    return paired, _common.unrecognized(logitech, _common.zero_id_bluetooth_nodes())
 
 
 # Asked before the device lock, so a slow BlueZ never holds up a device read.
-_bluetooth = None if _only else _bluetooth_paired()
+# A partial read (--only) leaves Bluetooth out: it covers one receiver pairing.
+_bluetooth_count, _unrecognized = (None, None) if _only else _bluetooth()
 
 
 def _result():
@@ -112,7 +115,7 @@ def _result():
     if not _devices and not _receivers and _warnings:
         return {"error": "; ".join(_warnings)}
     return {"receivers": _receivers, "devices": _devices, "listed": _listed, "warnings": _warnings,
-            "bluetooth": _bluetooth}
+            "bluetooth": _bluetooth_count, "unrecognized": _unrecognized}
 
 
 def _timeout(*_):

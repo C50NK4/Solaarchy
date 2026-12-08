@@ -50,6 +50,7 @@ BarWidget {
   readonly property string monitorPath: localPath("solaarchy-monitor.py")
   readonly property string iconPickerPath: localPath("solaarchy-pick-icon.py")
   readonly property string addonsPath: localPath("solaarchy-addons.py")
+  readonly property string reconnectPath: localPath("solaarchy-reconnect.py")
   // Every device access, Solaarchy's and its add-ons', takes this flock
   // (solaarchy-status.py's lock, in the runtime dir it prefers).
   readonly property string lockPath: Quickshell.env("XDG_RUNTIME_DIR") + "/solaarchy-status.lock"
@@ -198,6 +199,15 @@ BarWidget {
   // Partial failures from the last read (e.g. one receiver would not open)
   // while other devices were still read fine.
   property var warnings: []
+  // Logitech Bluetooth devices the kernel got without their ids, so Solaar
+  // can't see them: [{address, name}]. Reconnecting once fixes it.
+  property var unrecognized: []
+  // The address being reconnected, "" for none, and that device's name.
+  // reconnectWaiting: its link is down and only the device can bring it
+  // back, so the panel asks the user to move or click it.
+  property string reconnecting: ""
+  property string reconnectingName: ""
+  property bool reconnectWaiting: false
   property string actionError: ""
   // Set when solaarchy-monitor.py reports its own startup failure (e.g. no
   // pyudev). It keeps getting relaunched every 60s regardless, so this is
@@ -504,6 +514,8 @@ BarWidget {
     if (!partial) warnings = docWarnings
     else if (docWarnings.length > 0)
       warnings = warnings.concat(docWarnings.filter(function(w) { return warnings.indexOf(w) < 0 }))
+    // Bluetooth comes with full reads only (see solaarchy-status.py).
+    if (!partial) unrecognized = cleanUnrecognized(doc.unrecognized)
     if (!partial) presentNow = (Array.isArray(doc.receivers) && doc.receivers.length > 0)
       || (Array.isArray(doc.devices) && doc.devices.some(function(d) { return d && !d.receiver && d.online }))
       || Number(doc.bluetooth) > 0
@@ -1202,6 +1214,33 @@ BarWidget {
     if (!addonsProc.running) addonsProc.running = true
   }
 
+  // The helper's list, checked again: only well-formed addresses, names
+  // bounded, at most a handful.
+  function cleanUnrecognized(list) {
+    var out = []
+    if (!Array.isArray(list)) return out
+    for (var i = 0; i < list.length && out.length < 8; i++) {
+      var d = list[i]
+      if (!d || !/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(String(d.address))) continue
+      out.push({ address: String(d.address), name: String(d.name || "Logitech device").slice(0, 64) })
+    }
+    return out
+  }
+
+  function reconnect(address) {
+    if (reconnectProc.running) return
+    var device = null
+    for (var i = 0; i < unrecognized.length; i++)
+      if (unrecognized[i].address === address) device = unrecognized[i]
+    if (!device) return
+    actionError = ""
+    reconnecting = address
+    reconnectingName = device.name
+    reconnectWaiting = false
+    reconnectProc.command = ["/usr/bin/python3", reconnectPath, address]
+    reconnectProc.running = true
+  }
+
   function openSolaar() {
     // A running Solaar is a GApplication: a second launch just raises its window.
     Util.execArgv(["uwsm-app", "--", "solaar"])
@@ -1296,6 +1335,7 @@ BarWidget {
       parts.push(d.name + " " + percentText(d) + (d.battery && d.battery.charging ? " ⚡" : ""))
     }
     if (keyboard) parts.push("Backlight " + (backlightOn(keyboard) ? "on" : "off") + " (right-click)")
+    for (var u = 0; u < unrecognized.length; u++) parts.push(unrecognized[u].name + ": not recognized, reconnect it in the panel")
     return parts.length > 0 ? parts.join("\n") : "No Logitech devices found"
   }
 
@@ -1384,6 +1424,26 @@ BarWidget {
     atomicWrites: true
     printErrors: false
     onLoaded: root.loadState(text())
+  }
+
+  Process {
+    id: reconnectProc
+    stdout: SplitParser {
+      onRead: function(line) { if (String(line).trim() === "waiting") root.reconnectWaiting = true }
+    }
+    stderr: StdioCollector { id: reconnectErr; waitForEnd: true }
+    onExited: function(exitCode) {
+      var name = root.reconnectingName
+      root.reconnecting = ""
+      root.reconnectingName = ""
+      root.reconnectWaiting = false
+      if (exitCode !== 0) {
+        var why = String(reconnectErr.text || "").trim().split("\n").pop().slice(0, 160)
+        root.actionError = "Could not reconnect " + name + (why !== "" ? ": " + why : "")
+      }
+      // The monitor sees the new node too; this covers a missed udev event.
+      eventRefresh.restart()
+    }
   }
 
   Process {

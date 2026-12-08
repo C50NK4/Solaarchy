@@ -11,8 +11,13 @@ has actually seen working.
 | MX Keys Mini | Bluetooth | ? | ? | – | @Foufou-exe ([#6](https://github.com/C50NK4/Solaarchy/pull/6)) |
 | MX Keys Mini for Business | Bolt | ✅ | ✅ | – | @C50NK4 |
 | MX Master 3 | ? | ✅ | – | – | @cbeaujoin ([#8](https://github.com/C50NK4/Solaarchy/pull/8)) |
+| MX Master 4 | Bluetooth | ✅ | – | – | @C50NK4 |
 | MX Master 4 | Bolt | ✅ | – | – | @C50NK4 |
 | MX Mechanical Mini | Bolt | ? | ? | – | @claytonfaria ([#3](https://github.com/C50NK4/Solaarchy/issues/3)) |
+
+Over Bluetooth, the first connection after pairing can come up without the
+device's ids, and Solaar can't see it until it reconnects; the panel offers a
+Reconnect button ([Troubleshooting](README.md#troubleshooting)).
 
 ✅ works · ⚠️ works in part, see the notes · ❌ doesn't work · – the device doesn't
 have it · ? not reported

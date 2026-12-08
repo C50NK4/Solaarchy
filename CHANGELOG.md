@@ -18,6 +18,18 @@
 - **Charging shows up right away.** A device's own battery and backlight
   notifications (the charger plugged in or pulled out, a backlight key) now
   read that device within seconds, instead of on the next periodic read.
+- **A Bluetooth device that came up without its Logitech ID** is pointed out
+  in the panel instead of silently missing. On the first connection after
+  pairing, BlueZ can hand a mouse or keyboard to the kernel before it has read
+  its ids, so it arrives as vendor and product `0000`; Logitech's driver and
+  Solaar's udev rule both skip it, and Solaar can't see it. A red line under
+  the devices names it, with a **Reconnect** button: the link drops, the panel
+  asks you to move or click the device (only the device can bring the link
+  back), and it comes back with its ids. The bar tooltip mentions it too. The
+  monitor picks such a device up within seconds, and
+  `solaarchy-reconnect.py <address>` does the same from a terminal. Found on
+  an MX Master 4.
+- Unit tests for the Python helpers, in `tests/`: no hardware needed.
 - LED Effects quotes every part of the command it runs to change a mouse's
   effect or colour, not only the device name. Values read back from Solaar's
   saved settings can no longer break out of the command.

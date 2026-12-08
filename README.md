@@ -16,6 +16,9 @@ app. Read through [Solaar](https://github.com/pwr-Solaar/Solaar).
   comes back
 - Keyboard backlight on/off: the bulb next to each keyboard's name, or
   right-click the bar icon
+- A Bluetooth mouse or keyboard that came up without its Logitech ID, which
+  happens on the first connection after pairing, is pointed out in the panel
+  with a **Reconnect** button, instead of silently missing
 - **A drawer per device**, grouped by what the device can do: Circadian for a
   keyboard, Hide this device, and room for add-ons
 - **[Add-ons](#add-ons):** built in, curated, or any you install or write
@@ -395,7 +398,10 @@ Solaarchy does:
   shell.
 - **Bluetooth pairings:** each read also asks BlueZ, read-only over the system
   bus (`busctl … GetManagedObjects`), how many Logitech devices are paired, so
-  the widget stays while a Bluetooth keyboard sleeps.
+  the widget stays while a Bluetooth keyboard sleeps. It also reads
+  `/sys/class/hidraw/*/device/uevent` to spot a connected one the kernel got
+  without its ids (see [Troubleshooting](#troubleshooting)); the monitor
+  watches for those too.
 - **Changing things:** the backlight when you toggle it, and with Circadian
   on (the default) once at dusk and once at dawn; both run
   `solaar config <device> backlight …`, under the same lock as the reads. The
@@ -404,6 +410,11 @@ Solaarchy does:
   out those times offline, from your settings, Omarchy's weather location or
   your timezone. Changing a setting in the panel, or picking a bar icon, runs
   `omarchy bar set …`. Opening Solaar runs `uwsm-app -- solaar`.
+  **Reconnect** runs `solaarchy-reconnect.py <address>`: it acts only on a
+  device BlueZ has paired, knows as Logitech and has connected, asks BlueZ to
+  disconnect it (`busctl … org.bluez.Device1 Disconnect`, what
+  `bluetoothctl disconnect` does), and waits up to a minute for it to come
+  back. Nothing else in Bluetooth is changed.
 - **Add-ons:** built-in ones load from Solaarchy's own `addons/` folder.
   When the panel opens, `solaarchy-addons.py` looks for
   `solaarchy-addon.json` in your installed plugins and asks the shell which
@@ -432,6 +443,26 @@ Solaarchy does:
 - **Backlight turns back on or off by itself**: the Solaar app is not
   running, or was running with a different saved setting. Start it as shown
   under Requirements.
+- **A Bluetooth mouse or keyboard works but Solaar and Solaarchy don't see
+  it**: on the first connection after pairing, BlueZ can hand the device to
+  the kernel before it has read the device's ids, so it shows up as vendor
+  and product `0000`. Logitech's driver and Solaar's udev rule both go by
+  those ids, so Solaar skips it (`solaar show`: "No supported device found").
+  BlueZ has the ids by then, so connecting once more fixes it, for good, until
+  the device is paired again. The panel says so and has a **Reconnect**
+  button. Once the link is down, the device only comes back when you move or
+  click it, so do that when the panel asks. By hand:
+  `bluetoothctl disconnect <address>`, then move or click the device. To check
+  what the kernel got, `grep -H HID_ID /sys/class/hidraw/*/device/uevent`:
+  `0005:00000000:00000000` is the broken one, `0005:0000046D:…` is right.
+
+## Tests
+
+The Python helpers have unit tests that need no hardware, Solaar or BlueZ:
+
+```sh
+python3 -m unittest discover -s tests
+```
 
 ## Update
 

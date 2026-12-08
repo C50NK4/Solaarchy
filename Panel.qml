@@ -97,6 +97,7 @@ Panel {
         }
         list.push("hide:" + d.id)
       }
+      for (var u = 0; u < w.unrecognized.length; u++) list.push("reconnect:" + w.unrecognized[u].address)
     }
     return list
   }
@@ -176,7 +177,7 @@ Panel {
     var colon = name.indexOf(":")
     var arg = colon >= 0 ? name.slice(colon + 1) : ""
     var verb = colon >= 0 ? name.slice(0, colon) : name
-    var device = arg !== "" && ["icon", "addon", "addon-toggle", "link", "addon-on", "addon-page"].indexOf(verb) < 0
+    var device = arg !== "" && ["icon", "addon", "addon-toggle", "link", "addon-on", "addon-page", "reconnect"].indexOf(verb) < 0
       ? deviceById(arg) : null
     if (verb === "icons") showPage("icons")
     else if (verb === "settings") showPage("settings")
@@ -187,6 +188,7 @@ Panel {
     else if (verb === "icon") w.chooseIcon(arg)
     else if (verb === "backlight") { if (device && device.backlight) w.toggleBacklight(device) }
     else if (verb === "drawer") toggleDrawer(arg)
+    else if (verb === "reconnect") w.reconnect(arg)
     else if (verb === "link") w.openLink(arg)
     else if (verb === "addon-toggle") {
       var addon = w.installedAddon(arg)

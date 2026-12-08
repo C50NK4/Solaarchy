@@ -281,3 +281,113 @@ def other_writers(paths):
             except (OSError, ValueError):
                 continue
     return False
+
+
+# A Logitech device BlueZ connected without its ids.
+#
+# BlueZ hands a Bluetooth LE mouse or keyboard to the kernel as soon as it
+# connects. On the first connection after pairing it hasn't read the device's
+# ids yet (the PnP ID from its Device Information service), so the kernel gets
+# vendor and product 0000. The generic HID driver takes it instead of
+# Logitech's, Solaar's udev rule (which matches 046D) gives the user no access,
+# and Solaar can't see it. BlueZ keeps the ids it reads by then, so the next
+# connection is right: reconnecting once fixes it.
+
+NAME_MAX = 64
+LOGITECH_MODALIAS = ("usb:v046d", "bluetooth:v046d")
+_ADDRESS = re.compile(r"[0-9A-F]{2}(:[0-9A-F]{2}){5}")
+_DEVICE_OBJECT = re.compile(r"/org/bluez/hci[0-9]+/dev(_[0-9A-F]{2}){6}")
+
+
+def valid_address(address):
+    """A Bluetooth address the way BlueZ writes it: AA:BB:CC:DD:EE:FF."""
+    return isinstance(address, str) and _ADDRESS.fullmatch(address) is not None
+
+
+def parse_uevent(text):
+    out = {}
+    for line in text.splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key:
+            out[key] = value
+    return out
+
+
+def bluetooth_hid_nodes(root="/sys/class/hidraw"):
+    """{"/dev/hidrawN": {"address": "AA:BB:...", "zero": bool}} for every
+    Bluetooth HID node, by the address of the device behind it; "zero" when
+    the kernel got it with vendor and product 0000."""
+    try:
+        names = sorted(os.listdir(root))
+    except OSError:
+        return {}
+    found = {}
+    for name in names:
+        try:
+            with open(os.path.join(root, name, "device", "uevent")) as f:
+                uevent = parse_uevent(f.read(4096))
+        except OSError:
+            continue
+        bus, _, ids = uevent.get("HID_ID", "").partition(":")
+        address = uevent.get("HID_UNIQ", "").upper()
+        if bus == "0005" and valid_address(address):
+            found["/dev/" + name] = {"address": address, "zero": ids == "00000000:00000000"}
+    return found
+
+
+def zero_id_bluetooth_nodes(root="/sys/class/hidraw"):
+    """{"/dev/hidrawN": "AA:BB:..."} for the Bluetooth HID nodes with vendor
+    and product 0000."""
+    return {node: n["address"] for node, n in bluetooth_hid_nodes(root).items() if n["zero"]}
+
+
+def clean_name(value, fallback="Logitech device"):
+    """A device name from BlueZ (the user can set it) made safe to show: no
+    control characters, one space between words, and bounded."""
+    if not isinstance(value, str):
+        return fallback
+    text = "".join(" " if ord(c) < 32 or ord(c) == 127 else c for c in value)
+    text = " ".join(text.split())[:NAME_MAX].strip()
+    return text or fallback
+
+
+def _prop(dev, key):
+    value = dev.get(key)
+    return value.get("data") if isinstance(value, dict) else None
+
+
+def bluez_logitech(objects):
+    """The Logitech devices in BlueZ's GetManagedObjects (busctl --json=short's
+    data[0]): object path, address, name, paired, connected."""
+    found = []
+    if not isinstance(objects, dict):
+        return found
+    for path, interfaces in sorted(objects.items()):
+        dev = interfaces.get("org.bluez.Device1") if isinstance(interfaces, dict) else None
+        if not isinstance(dev, dict) or not isinstance(path, str):
+            continue
+        modalias = _prop(dev, "Modalias")
+        if not isinstance(modalias, str) or not modalias.lower().startswith(LOGITECH_MODALIAS):
+            continue
+        address = _prop(dev, "Address")
+        if not valid_address(address) or not _DEVICE_OBJECT.fullmatch(path):
+            continue
+        if not path.endswith("/dev_" + address.replace(":", "_")):
+            continue
+        alias = clean_name(_prop(dev, "Alias"), "")
+        found.append({
+            "object": path,
+            "address": address,
+            "name": alias or clean_name(_prop(dev, "Name")),
+            "paired": _prop(dev, "Paired") is True,
+            "connected": _prop(dev, "Connected") is True,
+        })
+    return found
+
+
+def unrecognized(logitech, zero_nodes):
+    """The paired, connected Logitech devices whose HID node has no ids."""
+    addresses = set(zero_nodes.values())
+    return [{"address": d["address"], "name": d["name"]}
+            for d in logitech
+            if d["paired"] and d["connected"] and d["address"] in addresses]

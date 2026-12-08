@@ -175,7 +175,9 @@ Item {
       }
 
       Text {
-        visible: content.w.shown.length === 0
+        // An unrecognized device below explains itself; "nothing connected"
+        // would be wrong.
+        visible: content.w.shown.length === 0 && (content.w.unrecognized.length === 0 || content.w.lastError !== "")
         width: parent.width
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
@@ -413,6 +415,54 @@ Item {
             device: deviceItem.modelData
           }
         }
+      }
+
+      // A Logitech Bluetooth device the kernel got without its ids: Solaar
+      // can't see it until it connects again.
+      Repeater {
+        model: content.w.unrecognized
+
+        Item {
+          id: unknownItem
+          required property var modelData
+          readonly property bool busy: content.w.reconnecting === modelData.address
+          width: parent.width
+          implicitHeight: Math.max(unknownText.implicitHeight, reconnectButton.implicitHeight)
+
+          Text {
+            id: unknownText
+            anchors.left: parent.left
+            anchors.right: reconnectButton.left
+            anchors.rightMargin: Style.space(8)
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            text: unknownItem.modelData.name + " came up without its Logitech ID, so Solaar can't see it. Reconnecting it once fixes this."
+            color: content.view.urgent
+            font.family: content.view.fontFamily
+            font.pixelSize: Style.font.caption
+          }
+
+          LabelButton {
+            id: reconnectButton
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            glyph: "\u{F00B1}"
+            text: unknownItem.busy ? "Reconnecting…" : "Reconnect"
+            tooltip: "Disconnect " + unknownItem.modelData.name + " and connect it again"
+            action: "reconnect:" + unknownItem.modelData.address
+            available: content.w.reconnecting === ""
+          }
+        }
+      }
+
+      // Its own line: the device's warning row above goes as soon as its link
+      // drops, while this waits for it to come back.
+      MessageText {
+        visible: content.w.reconnectWaiting
+        text: "Move or click " + content.w.reconnectingName + " to reconnect it."
+        color: content.view.fg
+        font.pixelSize: Style.font.bodySmall
       }
 
       MessageText {

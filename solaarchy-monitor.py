@@ -6,7 +6,8 @@ Prints one JSON line per event and never exits on its own:
   {"event": "notify", "path": "/dev/hidraw3", "number": 2, "feature": 7}
                          a device's own HID++ 2.0 notification (e.g. its
                          battery feature reporting the charger unplugged)
-  {"event": "hotplug"}   a HID++ receiver or directly connected device came or went
+  {"event": "hotplug"}   a HID++ receiver or directly connected device came or went,
+                         or a Bluetooth device the kernel got without its ids
   {"event": "ready"}     listening; sent once at startup
 
 Listen-only: hidraw nodes are opened O_RDONLY and nothing is ever written, so
@@ -45,7 +46,7 @@ def _fail(e):
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
-    from solaarchy_common import hidpp_nodes  # noqa: E402
+    from solaarchy_common import hidpp_nodes, zero_id_bluetooth_nodes  # noqa: E402
 except Exception as e:
     _fail(e)
 
@@ -196,11 +197,18 @@ def forget(path):
 
 def main():
     fds = {}  # fd -> path
+    # Bluetooth nodes with no ids: without Logitech ids udev gives no access to
+    # them, so they can't be opened, but the bar reads again when one comes
+    # or goes, to offer a reconnect.
+    zero_ids = set()
 
     def sync():
-        """Match open fds to the HID++ nodes present; True if that set changed."""
+        """Match open fds to the HID++ nodes present; True if that set, or the
+        set of Bluetooth nodes without ids, changed."""
+        nonlocal zero_ids
         wanted = hidpp_paths()
         before = set(fds.values())
+        zero_before, zero_ids = zero_ids, set(zero_id_bluetooth_nodes())
         for fd, path in list(fds.items()):
             if path not in wanted:
                 os.close(fd)
@@ -212,7 +220,7 @@ def main():
                 fds[os.open(path, os.O_RDONLY | os.O_NONBLOCK)] = path
             except OSError:
                 pass  # no access or already gone; the next hotplug retries
-        return set(fds.values()) != before
+        return set(fds.values()) != before or zero_ids != zero_before
 
     monitor = udev_socket()
     sync()
