@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../.."
 
@@ -160,7 +161,7 @@ Column {
           width: Math.max(2, Style.space(3))
           height: strip.height + Style.space(6)
           radius: width / 2
-          color: Style.selectedStateColor(page.view.fg, Color.accent)
+          color: Style.selectedStateColor(page.view.fg, Commons.Color.accent)
         }
       }
 
