@@ -4,6 +4,7 @@ import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "icons.js" as Icons
 
@@ -44,7 +45,7 @@ BarWidget {
     panelLoader.item.hostWidget = root
   }
 
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
+  readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
 
   readonly property string helperPath: localPath("solaarchy-status.py")
   readonly property string monitorPath: localPath("solaarchy-monitor.py")
@@ -1618,7 +1619,7 @@ BarWidget {
     // the shell's fit already targets, so it has nothing to rescale, and the
     // mark below is what actually shows.
     iconComponent: markPlaceholder
-    foreground: root.anyLow ? root.urgent : (root.bar ? root.bar.barForeground : Color.foreground)
+    foreground: root.anyLow ? root.urgent : (root.bar ? root.bar.barForeground : Commons.Color.foreground)
     dimmed: !root.loaded
     tooltipText: root.barTooltip
     onPressed: function(b) {

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "icons.js" as Icons
 
@@ -917,7 +918,7 @@ Item {
       iconId: tile.drawn ? tile.drawn.id : Icons.defaultId
       iconData: tile.drawn && tile.drawn.custom ? tile.drawn : null
       height: Icons.scaledHeight(tile.drawn, Style.space(22))
-      color: tile.chosen ? Style.selectedStateColor(content.view.fg, Color.accent) : content.view.fg
+      color: tile.chosen ? Style.selectedStateColor(content.view.fg, Commons.Color.accent) : content.view.fg
     }
 
     Text {

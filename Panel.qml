@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "icons.js" as Icons
 
@@ -14,11 +15,11 @@ Panel {
   property var hostWidget: null
   readonly property var w: hostWidget
 
-  readonly property color fg: bar ? bar.foreground : Color.foreground
+  readonly property color fg: bar ? bar.foreground : Commons.Color.foreground
   readonly property color dim: Qt.darker(fg, 1.4)
   // w (hostWidget, i.e. BarWidget.qml) already derives this from bar; reuse
   // its value instead of re-deriving independently from the same bar.
-  readonly property color urgent: w ? w.urgent : Color.urgent
+  readonly property color urgent: w ? w.urgent : Commons.Color.urgent
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
   property int cursorIndex: -1

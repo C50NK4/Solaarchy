@@ -30,6 +30,10 @@
   `solaarchy-reconnect.py <address>` does the same from a terminal. Found on
   an MX Master 4.
 - Unit tests for the Python helpers, in `tests/`: no hardware needed.
+- **Omarchy 4.5 / 4.6+ (Qt 6.12):** a bare `Color` now means Qt's own
+  `QtQuick.Color`, not Omarchy's colors, so the bar's fallback foreground and
+  urgent colors and the selected-tile highlight in the icon picker and on the
+  Circadian page came out undefined. Every use is now `Commons.Color`.
 - LED Effects quotes every part of the command it runs to change a mouse's
   effect or colour, not only the device name. Values read back from Solaar's
   saved settings can no longer break out of the command.
