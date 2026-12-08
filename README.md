@@ -405,8 +405,11 @@ Solaarchy does:
 - **Changing things:** the backlight when you toggle it, and with Circadian
   on (the default) once at dusk and once at dawn; both run
   `solaar config <device> backlight …`, under the same lock as the reads. The
-  LED Effects controls run `solaar config` the same way, and only when you use
-  them. `addons/circadian/twilight.py` works
+  LED Effects controls and the Haptics level run `solaar config` the same way,
+  and only when you use them. Every `solaar config` goes through
+  `solaarchy-config.py`: when Solaar has written the setting but the running
+  Solaar app never confirms it, it stops waiting after 3 s instead of hanging
+  (see [Troubleshooting](#troubleshooting)). `addons/circadian/twilight.py` works
   out those times offline, from your settings, Omarchy's weather location or
   your timezone. Changing a setting in the panel, or picking a bar icon, runs
   `omarchy bar set …`. Opening Solaar runs `uwsm-app -- solaar`.
@@ -443,6 +446,14 @@ Solaarchy does:
 - **Backlight turns back on or off by itself**: the Solaar app is not
   running, or was running with a different saved setting. Start it as shown
   under Requirements.
+- **"The Solaar app didn't confirm the last change"**: `solaar config`
+  writes a setting to the device and then hands it to the running Solaar app,
+  which saves it and puts it back after the device sleeps. A Solaar app that
+  has gone stale, seen after a receiver was replugged and devices re-paired
+  while it ran, never answers. The device has the change; the app may put
+  its old setting back later. Restart Solaar: quit it from its window or tray
+  icon, or `pkill -x solaar`, then `uwsm-app -- solaar --window=hide`.
+  Before 1.2.0 this showed as "Could not switch the backlight" after 15 s.
 - **A Bluetooth mouse or keyboard works but Solaar and Solaarchy don't see
   it**: on the first connection after pairing, BlueZ can hand the device to
   the kernel before it has read the device's ids, so it shows up as vendor

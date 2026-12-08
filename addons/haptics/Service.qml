@@ -89,8 +89,7 @@ Item {
     message = ""
     levelProc.device = device
     levelProc.value = value
-    levelProc.command = host.locked(["/bin/sh", "-c", 'exec "$0" "$@"', "solaar", "config",
-      host.solaarDeviceArg(device), "haptic-level", String(value)])
+    levelProc.command = host.solaarConfig([host.solaarDeviceArg(device), "haptic-level", String(value)])
     levelProc.running = true
   }
 
@@ -98,7 +97,9 @@ Item {
     id: levelProc
     property var device: null
     property int value: 0
+    stderr: StdioCollector { id: levelErr; waitForEnd: true }
     onExited: function(exitCode) {
+      host.noteSolaarConfig(levelErr.text)
       if (exitCode !== 0) {
         service.pendingLevel = ({})
         service.message = exitCode === 127 ? "solaar is not installed"

@@ -29,6 +29,15 @@
   monitor picks such a device up within seconds, and
   `solaarchy-reconnect.py <address>` does the same from a terminal. Found on
   an MX Master 4.
+- **A stale Solaar app no longer breaks switches.** `solaar config` writes
+  a setting to the device, then hands it to the running Solaar app and waits.
+  A Solaar app that has gone stale (seen after a receiver was replugged and
+  devices re-paired while it ran) never answers, so every backlight switch
+  hung for 15 s and ended in "Could not switch the backlight", although the
+  light had changed. Solaarchy now stops waiting 3 s after Solaar reports the
+  write, counts the change as made, and says in the panel that the Solaar app
+  didn't confirm it and that restarting Solaar fixes this. The Haptics level
+  and LED Effects go the same way. For add-ons: `host.solaarConfig(...)`.
 - Unit tests for the Python helpers, in `tests/`: no hardware needed.
 - **Omarchy 4.5 / 4.6+ (Qt 6.12):** a bare `Color` now means Qt's own
   `QtQuick.Color`, not Omarchy's colors, so the bar's fallback foreground and

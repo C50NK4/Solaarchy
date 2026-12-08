@@ -371,8 +371,7 @@ Item {
     // controlSetting comes from the read JSON; it is "rgb_control" on the
     // newer RGB_EFFECTS mice (G502/G700/G900 family), "led_control" on the
     // G403-style COLOR_LED_EFFECTS ones.
-    writeProc.command = host.locked(["/bin/sh", "-c", 'exec "$0" "$@"', "solaar", "config",
-      service.solaarArg(device), led.controlSetting || "led_control",
+    writeProc.command = host.solaarConfig([service.solaarArg(device), led.controlSetting || "led_control",
       target === 1 ? "true" : "false"])
     writeProc.running = true
   }
@@ -431,7 +430,7 @@ Item {
       }
       var yaml = "ID: " + nextId
       for (var q in params) yaml += ", " + q + ": " + params[q]
-      cmds.push("solaar config " + arg + " " + service.shellQuote(zonePrefix + zone.location) +
+      cmds.push(service.solaarConfigCmd + arg + " " + service.shellQuote(zonePrefix + zone.location) +
         " " + service.shellQuote("!LEDEffectSetting {" + yaml + "}"))
       pending[id + ":" + zone.location] = nextId
     }
@@ -441,7 +440,7 @@ Item {
     var pendingCtl = Object.assign({}, service.pendingControl)
     if (!service.controlOn(id)) {
       pendingCtl[id] = 1
-      cmds.unshift("solaar config " + arg + " " + service.shellQuote(led.controlSetting || "led_control") + " true")
+      cmds.unshift(service.solaarConfigCmd + arg + " " + service.shellQuote(led.controlSetting || "led_control") + " true")
     }
     service.pendingEffect = pending
     service.pendingControl = pendingCtl
@@ -482,7 +481,7 @@ Item {
       params.color = color
       var yaml = "ID: " + effectId
       for (var q in params) yaml += ", " + q + ": " + params[q]
-      cmds.push("solaar config " + arg + " " + service.shellQuote(zonePrefix + zone.location) +
+      cmds.push(service.solaarConfigCmd + arg + " " + service.shellQuote(zonePrefix + zone.location) +
         " " + service.shellQuote("!LEDEffectSetting {" + yaml + "}"))
       pending[id + ":" + zone.location] = color
     }
@@ -492,7 +491,7 @@ Item {
     var pendingCtl = Object.assign({}, service.pendingControl)
     if (!service.controlOn(id)) {
       pendingCtl[id] = 1
-      cmds.unshift("solaar config " + arg + " " + service.shellQuote(led.controlSetting || "led_control") + " true")
+      cmds.unshift(service.solaarConfigCmd + arg + " " + service.shellQuote(led.controlSetting || "led_control") + " true")
     }
     service.pendingColor = pending
     service.pendingControl = pendingCtl
@@ -508,6 +507,11 @@ Item {
   function shellQuote(value) {
     return "'" + String(value).replace(/'/g, "'\\''") + "'"
   }
+
+  // The start of one `solaar config` in a chain: through the core's
+  // solaarchy-config.py, like the single-setting calls (host.solaarConfig),
+  // so a Solaar app that never confirms can't hang the chain.
+  readonly property string solaarConfigCmd: "/usr/bin/python3 " + shellQuote(host.configPath) + " "
 
   // ---- Processes and timers ----
 
@@ -525,7 +529,9 @@ Item {
   // flight.
   Process {
     id: writeProc
+    stderr: StdioCollector { id: writeErr; waitForEnd: true }
     onExited: function(exitCode) {
+      host.noteSolaarConfig(writeErr.text)
       if (exitCode !== 0) {
         // The write failed: nothing will ever confirm the optimistic state,
         // so settle it now and re-read to show the truth.

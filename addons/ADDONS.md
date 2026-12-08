@@ -229,6 +229,14 @@ A service gets two properties at creation:
   - `setBacklight(device, 0 or 1, done)`, where `done(ok)` is called once
     the switch ends
   - `backlightOn(device)`, `backlightBusy`, `isLive(device)`
+  - `solaarConfig([device, setting, value...])`: the command for a
+    `Process` that runs `solaar config` under Solaarchy's lock, through
+    `solaarchy-config.py`, so a Solaar app that never confirms the change
+    can't hang it; exit 127 means Solaar isn't installed. Hand the process's
+    stderr to `noteSolaarConfig(text)` when it ends, so the panel can say
+    when the app didn't confirm. `configPath` is that script, for a chain in
+    `sh -c` (see `led/Service.qml`), and `solaarDeviceArg(device)` the
+    device argument
   - `panelPage`: the panel's page while it is open, else `""`
   - `nowTick`: counts every 30 s
   - `home`

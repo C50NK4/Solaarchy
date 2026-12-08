@@ -472,6 +472,13 @@ Item {
         urgent: true
       }
 
+      // solaar config wrote the change, but the running Solaar app never
+      // confirmed it (see solaarchy-config.py).
+      MessageText {
+        visible: content.w.solaarUnconfirmed
+        text: "The Solaar app didn't confirm the last change. The device has it, but Solaar may put its old setting back later. Restarting Solaar fixes this."
+      }
+
       // A built-in add-on's word on what it can't do right now.
       Repeater {
         model: content.w.builtins

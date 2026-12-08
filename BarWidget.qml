@@ -52,6 +52,7 @@ BarWidget {
   readonly property string iconPickerPath: localPath("solaarchy-pick-icon.py")
   readonly property string addonsPath: localPath("solaarchy-addons.py")
   readonly property string reconnectPath: localPath("solaarchy-reconnect.py")
+  readonly property string configPath: localPath("solaarchy-config.py")
   // Every device access, Solaarchy's and its add-ons', takes this flock
   // (solaarchy-status.py's lock, in the runtime dir it prefers).
   readonly property string lockPath: Quickshell.env("XDG_RUNTIME_DIR") + "/solaarchy-status.lock"
@@ -210,6 +211,10 @@ BarWidget {
   property string reconnectingName: ""
   property bool reconnectWaiting: false
   property string actionError: ""
+  // The last `solaar config` wrote to the device, but the running Solaar app
+  // never confirmed it (see solaarchy-config.py); cleared by the next change
+  // it does confirm.
+  property bool solaarUnconfirmed: false
   // Set when solaarchy-monitor.py reports its own startup failure (e.g. no
   // pyudev). It keeps getting relaunched every 60s regardless, so this is
   // the only way the user finds out live connect/disconnect updates are
@@ -942,6 +947,17 @@ BarWidget {
     return ["flock", "-w", "10", lockPath, "timeout", "15"].concat(command)
   }
 
+  // `solaar config <args>` under the lock, through solaarchy-config.py, so a
+  // Solaar app that never confirms the change can't hang it (exit 127: no
+  // solaar). Pass the process's stderr to noteSolaarConfig() when it ends.
+  function solaarConfig(args) {
+    return locked(["/usr/bin/python3", configPath].concat(args))
+  }
+
+  function noteSolaarConfig(stderrText) {
+    solaarUnconfirmed = String(stderrText || "").indexOf("solaarchy-config: the Solaar app didn't confirm") >= 0
+  }
+
   function solaarDeviceArg(device) {
     if (!device.receiver && device.name) return String(device.name)
     return String(device.id)
@@ -967,11 +983,8 @@ BarWidget {
     // an "on" mode, so pick by position instead of by name. "lowest" rather
     // than "1": Solaar indexes the choices by value, not position, so "1"
     // finds no choice and `solaar config` crashes (seen with Solaar 1.1.20).
-    // sh -c exec: a missing binary is sh exiting 127, never a failed start
-    // inside the shell process.
     backlightTarget = targetOf(device)
-    backlightProc.command = locked(["/bin/sh", "-c", 'exec "$0" "$@"', "solaar", "config",
-      solaarDeviceArg(device), "backlight", target === 1 ? "lowest" : "highest"])
+    backlightProc.command = solaarConfig([solaarDeviceArg(device), "backlight", target === 1 ? "lowest" : "highest"])
     backlightProc.running = true
   }
 
@@ -1449,7 +1462,9 @@ BarWidget {
 
   Process {
     id: backlightProc
+    stderr: StdioCollector { id: backlightErr; waitForEnd: true }
     onExited: function(exitCode) {
+      root.noteSolaarConfig(backlightErr.text)
       if (exitCode !== 0) {
         root.pendingBacklight = ({})
         root.actionError = exitCode === 127 ? "solaar is not installed" : "Could not switch the backlight"
