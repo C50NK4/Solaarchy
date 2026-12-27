@@ -37,7 +37,7 @@ Item {
       iconComponent: Component {
         Item {
           implicitWidth: heroMark.implicitWidth
-          implicitHeight: heroMark.height
+          implicitHeight: heroMark.implicitHeight
 
           BorderSurface {
             anchors.fill: parent
@@ -49,13 +49,27 @@ Item {
             Behavior on color { ColorAnimation { duration: 60 } }
           }
 
-          IconMark {
+          Column {
             id: heroMark
-            iconId: content.w.currentIcon.id
-            iconData: content.w.currentIcon.custom ? content.w.currentIcon : null
-            height: Icons.fitHeight(content.w.currentIcon, Style.font.display)
-            color: content.w.anyLow ? content.view.urgent : content.view.fg
-            Behavior on color { ColorAnimation { duration: 200 } }
+            readonly property var rows: Icons.heroRows(content.w.currentIcon)
+            spacing: Style.space(2)
+
+            Repeater {
+              model: heroMark.rows
+
+              IconMark {
+                required property var modelData
+                anchors.horizontalCenter: parent.horizontalCenter
+                iconId: modelData.id
+                iconData: modelData.custom ? modelData : null
+                // Two rows share one stroke weight, the combo's at full width.
+                height: heroMark.rows.length > 1
+                  ? Icons.barHeight(modelData, Icons.fitHeight(Icons.byId("combo"), Style.font.display))
+                  : Icons.fitHeight(modelData, Style.font.display)
+                color: content.w.anyLow ? content.view.urgent : content.view.fg
+                Behavior on color { ColorAnimation { duration: 200 } }
+              }
+            }
           }
 
           MouseArea {
@@ -536,7 +550,11 @@ Item {
     IconSection {
       title: "DEVICES"
       icons: Icons.deviceRow("filled").concat(Icons.deviceRow("outline"))
-      columns: Icons.deviceRow("filled").length
+    }
+
+    IconSection {
+      title: "HEADSET"
+      icons: Icons.headsetRow()
     }
 
     // The user's own icons, with the "+" tile always last so the section is
