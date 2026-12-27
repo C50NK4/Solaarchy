@@ -184,7 +184,7 @@ Item {
         wrapMode: Text.Wrap
         text: content.w.lastError !== "" ? content.w.lastError
           : (!content.w.loaded ? "Reading devices…"
-            : content.w.hiddenDevices.length > 0 ? "Every device is hidden. Settings brings them back."
+            : content.w.hiddenDevices.length > 0 ? "Every device is hidden."
             : content.w.receivers.length > 0 ? "No devices paired with " + content.w.receivers.join(", ")
             : "No Logitech receiver or device connected")
         color: content.w.lastError !== "" ? content.view.urgent : content.view.dim
@@ -414,6 +414,61 @@ Item {
           DeviceDrawer {
             visible: deviceItem.drawerOpen
             device: deviceItem.modelData
+          }
+        }
+      }
+
+      // The way back from a drawer's "Hide this device", on the page where it
+      // was used: folded, unless there is nothing else to list.
+      Column {
+        visible: content.w.hiddenDevices.length > 0
+        width: parent.width
+        spacing: Style.space(10)
+
+        Item {
+          visible: content.w.shown.length > 0
+          width: parent.width
+          implicitHeight: Math.max(hiddenHeader.implicitHeight, hiddenChevron.implicitHeight)
+
+          PanelSectionHeader {
+            id: hiddenHeader
+            anchors.verticalCenter: parent.verticalCenter
+            text: content.w.hiddenDevices.length + (content.w.hiddenDevices.length === 1 ? " HIDDEN DEVICE" : " HIDDEN DEVICES")
+            foreground: content.view.fg
+            fontFamily: content.view.fontFamily
+          }
+
+          PanelActionButton {
+            id: hiddenChevron
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            iconText: content.view.hiddenOpen ? "󰅃" : "󰅀"
+            tooltipText: content.view.hiddenOpen ? "Fold the hidden devices" : "List the hidden devices"
+            foreground: content.view.fg
+            fontFamily: content.view.fontFamily
+            hasCursor: content.view.hasCursorOn("hidden-more")
+            onClicked: content.view.runAction("hidden-more")
+            onHovered: function(h) { content.view.hoverAction("hidden-more", h) }
+          }
+        }
+
+        Repeater {
+          model: content.view.hiddenOpen || content.w.shown.length === 0 ? content.w.hiddenDevices : []
+
+          OptionRow {
+            id: hiddenRow
+            required property var modelData
+            view: content.view
+            glyph: content.w.kindIcon(modelData.kind)
+            label: modelData.name
+
+            LabelButton {
+              anchors.verticalCenter: parent.verticalCenter
+              glyph: "󰈈"
+              text: "Show"
+              tooltip: "Show it again"
+              action: "unhide:" + hiddenRow.modelData.id
+            }
           }
         }
       }
