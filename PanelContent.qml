@@ -37,7 +37,7 @@ Item {
       iconComponent: Component {
         Item {
           implicitWidth: heroMark.implicitWidth
-          implicitHeight: heroMark.implicitHeight
+          implicitHeight: heroMark.height
 
           BorderSurface {
             anchors.fill: parent
@@ -49,27 +49,13 @@ Item {
             Behavior on color { ColorAnimation { duration: 60 } }
           }
 
-          Column {
+          IconMark {
             id: heroMark
-            readonly property var rows: Icons.heroRows(content.w.currentIcon)
-            spacing: Style.space(2)
-
-            Repeater {
-              model: heroMark.rows
-
-              IconMark {
-                required property var modelData
-                anchors.horizontalCenter: parent.horizontalCenter
-                iconId: modelData.id
-                iconData: modelData.custom ? modelData : null
-                // Two rows share one stroke weight, the combo's at full width.
-                height: heroMark.rows.length > 1
-                  ? Icons.barHeight(modelData, Icons.fitHeight(Icons.byId("combo"), Style.font.display))
-                  : Icons.fitHeight(modelData, Style.font.display)
-                color: content.w.anyLow ? content.view.urgent : content.view.fg
-                Behavior on color { ColorAnimation { duration: 200 } }
-              }
-            }
+            iconId: content.w.currentIcon.id
+            iconData: content.w.currentIcon.custom ? content.w.currentIcon : null
+            height: Icons.fitHeight(content.w.currentIcon, Style.font.display)
+            color: content.w.anyLow ? content.view.urgent : content.view.fg
+            Behavior on color { ColorAnimation { duration: 200 } }
           }
 
           MouseArea {

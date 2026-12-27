@@ -124,15 +124,6 @@ function headsetRow() {
   return inGroup("device").filter(function(icon) { return icon.headset && !icon.autoOnly })
 }
 
-// What the panel's header draws, top to bottom. Its mark is about square, so
-// the headset goes above the keyboard and mouse there, not beside them.
-function heroRows(icon) {
-  var parts = icon && !icon.custom && /^(combo|keyboard|mouse)-headset(-outline)?$/.exec(icon.id)
-  if (!parts) return [icon]
-  var suffix = parts[2] || ""
-  return [byId("headset" + suffix), byId(parts[1] + suffix)]
-}
-
 // An icon's height at a given base size, scaled by its own barScale (or 1
 // for a missing icon/barScale) and rounded to a whole pixel.
 function scaledHeight(icon, base) {
@@ -170,5 +161,11 @@ function barHeight(icon, iconSize) {
 // column and truncate the title/meta text next to it.
 function fitHeight(icon, box) {
   if (!icon) return box
+  // Devices with the headset beside them keep the size they have in the combo
+  // and take more width: fitted to `box` they are too small to read.
+  if (icon.headset && icon.width > icon.height) {
+    var combo = byId("combo")
+    return scaledHeight(icon, box * combo.height / combo.width / combo.barScale)
+  }
   return Math.min(box, box * icon.height / icon.width)
 }
