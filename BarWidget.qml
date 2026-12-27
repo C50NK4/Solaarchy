@@ -96,22 +96,26 @@ BarWidget {
   readonly property var currentIcon: resolveIcon(chosenIcon)
   onSettingIconChanged: iconOverride = ""
   onSettingCustomIconChanged: iconOverride = ""
-  // What auto draws: the keyboard or the mouse when only that kind is online,
-  // else both (combo). With none online it goes by every listed device, so
-  // switching the last one off doesn't draw both.
+  // What auto draws: the kinds that are online among keyboard, mouse and
+  // headset: each alone, or side by side (combo is keyboard + mouse). With none
+  // online it goes by every listed device, so switching the last one off
+  // doesn't draw them all.
   readonly property string autoIcon: {
     var kinds = function(list) {
-      var found = { "keyboard": false, "mouse": false }
+      var found = { "keyboard": false, "mouse": false, "headset": false }
       for (var i = 0; i < list.length; i++) {
         var kind = list[i].kind
         if (kind === "keyboard" || kind === "numpad") found.keyboard = true
         else if (kind === "mouse" || kind === "trackball" || kind === "touchpad") found.mouse = true
+        else if (kind === "headset") found.headset = true
       }
       return found
     }
     var found = kinds(shown.filter(function(d) { return d.online }))
-    if (!found.keyboard && !found.mouse) found = kinds(shown)
-    return found.keyboard && !found.mouse ? "keyboard" : (found.mouse && !found.keyboard ? "mouse" : "combo")
+    if (!found.keyboard && !found.mouse && !found.headset) found = kinds(shown)
+    var desk = found.keyboard && found.mouse ? "combo" : (found.keyboard ? "keyboard" : (found.mouse ? "mouse" : ""))
+    if (!found.headset) return desk || "combo"
+    return desk ? desk + "-headset" : "headset"
   }
 
   // Custom bar icons: every SVG in the icon folder, in name order. Solaarchy

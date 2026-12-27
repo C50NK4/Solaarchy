@@ -536,6 +536,7 @@ Item {
     IconSection {
       title: "DEVICES"
       icons: Icons.deviceRow("filled").concat(Icons.deviceRow("outline"))
+      columns: Icons.deviceRow("filled").length
     }
 
     // The user's own icons, with the "+" tile always last so the section is

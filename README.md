@@ -31,8 +31,8 @@ app. Read through [Solaar](https://github.com/pwr-Solaar/Solaar).
   pulses for the alerts and desktop events you pick, and the level per mouse
 - Settings in the panel, behind the gear; the bar icon picker behind the big
   icon; a one-click way to open Solaar
-- An **auto** bar icon that shows the keyboard, the mouse, or both, whichever
-  are on
+- An **auto** bar icon that shows the keyboard, the mouse and the headset,
+  whichever are on
 - The widget hides itself while no receiver is plugged in and no Logitech
   device is connected or paired over Bluetooth (optional)
 - Last readings survive shell restarts
@@ -190,10 +190,12 @@ reconnect is only announced for a device whose disconnect was.
 | Icons                                                              | Values                                                               |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------- |
 | Solaar's own icon (default)                                        | `solaar`                                                             |
-| Auto: the keyboard, the mouse, or both, after the devices online   | `auto`, `auto-outline`                                               |
+| Auto: keyboard, mouse and headset, after the devices online        | `auto`, `auto-outline`                                               |
 | Mouse, filled and outline                                          | `mouse`, `mouse-outline`                                             |
 | Keyboard, filled and outline                                       | `keyboard`, `keyboard-outline`                                       |
 | Keyboard + mouse, filled and outline                               | `combo`, `combo-outline`                                             |
+| Headset, filled and outline                                        | `headset`, `headset-outline`                                         |
+| Keyboard + mouse + headset, filled and outline                     | `combo-headset`, `combo-headset-outline`                             |
 
 Sources and licenses: [THIRD_PARTY.md](THIRD_PARTY.md).
 
