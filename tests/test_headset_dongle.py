@@ -71,6 +71,14 @@ class ConsistentBehindADongle(unittest.TestCase):
         self.assertTrue(common.consistent(dev))
         self.assertEqual(asked, {"dongle": [0x0001, 0x0100], "bridge": [0x0104]})
 
+    def test_features_solaar_has_no_name_for_are_skipped(self):
+        # Solaar keys those by a string, in the dongle's table and the headset's.
+        dev, asked = self.headset(self.HEADSET)
+        dev.features.update({"unknown:0500": 5, "unknown:0600": 6})
+        dev._centurion_sub_features.add("unknown:0600")
+        self.assertTrue(common.consistent(dev))
+        self.assertEqual(asked, {"dongle": [0x0001, 0x0100], "bridge": [0x0104]})
+
     def test_a_headset_slot_that_moved_is_caught(self):
         dev, _ = self.headset({0x0104: 9})
         self.assertFalse(common.consistent(dev))

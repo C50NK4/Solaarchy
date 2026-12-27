@@ -94,7 +94,8 @@ def consistent(dev):
         return True  # HID++ 1.0 devices use fixed registers, not feature slots
     bridged = getattr(dev, "_centurion_sub_features", ())
     for feature, index in list(dict.items(features)):
-        if index is None or int(feature) == 0:  # ROOT is always slot 0
+        # A string key is a feature Solaar has no name for: nothing reads it.
+        if index is None or isinstance(feature, str) or int(feature) == 0:  # ROOT is always slot 0
             continue
         query = struct.pack("!H", int(feature))
         if feature in bridged:
