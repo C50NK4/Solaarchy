@@ -276,7 +276,13 @@ Panel {
       // with add-ons, several open sections), as the stock panels do.
       Flickable {
         id: scroll
+        // Room on each side for the hover backgrounds that reach past the
+        // content, taken from the card's padding: clipped at the content's
+        // edge, the header button looked cut off.
+        readonly property int bleed: Style.space(6)
         anchors.fill: parent
+        anchors.leftMargin: -bleed
+        anchors.rightMargin: -bleed
         contentWidth: width
         contentHeight: content.implicitHeight
         clip: true
@@ -287,7 +293,8 @@ Panel {
         // passed at creation so no binding ever sees them unset.
         Loader {
           id: content
-          width: scroll.width
+          x: scroll.bleed
+          width: scroll.width - 2 * scroll.bleed
         }
       }
     }
