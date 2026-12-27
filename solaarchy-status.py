@@ -145,6 +145,14 @@ except Exception as e:  # Solaar missing or incompatible
     _emit({"error": f"solaar library unavailable: {e}"})
     sys.exit(1)
 
+# A headset's Lightspeed dongle (PRO X 2 LIGHTSPEED and alike) holds the headset
+# the way a receiver does, but Solaar's class for it is not a Receiver.
+try:
+    from logitech_receiver.centurion import CenturionReceiver
+    _RECEIVERS = (Receiver, CenturionReceiver)
+except ImportError:  # a Solaar older than these headsets
+    _RECEIVERS = (Receiver,)
+
 # Outside the GUI, Solaar's library saves its configuration file immediately
 # whenever it caches something about a device. That would race the running
 # Solaar GUI, which rewrites the same file, so saving is switched off here.
@@ -291,11 +299,18 @@ def _feature_table(dev):
     if not table:  # asks FEATURE_SET how many slots there are
         return None
     found = []
-    for index in range(table.count):
-        feature = table.get_feature(index)
-        if feature is None:
+    if _behind_dongle(dev):
+        # The slots by index are the dongle's. The headset's own table was
+        # read through the dongle's bridge, by the check above.
+        found = list(table.sub_inverse.values())
+        if not found:
             return None
-        found.append(feature)
+    else:
+        for index in range(table.count):
+            feature = table.get_feature(index)
+            if feature is None:
+                return None
+            found.append(feature)
     return sorted(
         f.name
         for f in found
@@ -305,6 +320,11 @@ def _feature_table(dev):
         and f not in (SupportedFeature.ROOT, SupportedFeature.FEATURE_SET)
         and not table.flags.get(f, 0) & 0x60
     )
+
+
+def _behind_dongle(dev):
+    """True for a headset reached through its dongle (see _RECEIVERS)."""
+    return bool(getattr(dev, "centurion", False) and getattr(dev, "receiver", None) is not None)
 
 
 def _features(dev):
@@ -347,6 +367,10 @@ def _device(dev, receiver_name, path):
         "battery": None,
         "backlight": None,
     }
+    if _behind_dongle(dev):
+        # Such a dongle only ever holds one headset, and the headset only tells
+        # its serial while it is on: the bar matches its row by the dongle.
+        entry["oneSlot"] = True
     if online:
         for attempt in range(2):
             name, full_name, kind = _identity(dev)
@@ -401,7 +425,7 @@ def _scan(info):
             return False
 
     for obj in opened:
-        if isinstance(obj, Receiver):
+        if isinstance(obj, _RECEIVERS):
             _receivers.append(obj.name)
             try:
                 if _only:
@@ -415,7 +439,9 @@ def _scan(info):
             # Only a receiver whose every pairing made it into the output
             # counts as listed: a device that failed to read is still paired.
             added = [try_add(dev, obj.name, f"a device on {obj.name}") for dev in paired]
-            if all(added):
+            # A headset dongle shows no headset until it has heard from one:
+            # that is not an unpairing.
+            if all(added) and (paired or isinstance(obj, Receiver)):
                 _listed.append(info.path)
         else:
             try_add(obj, None, _label(info))

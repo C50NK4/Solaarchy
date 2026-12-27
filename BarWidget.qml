@@ -451,6 +451,9 @@ BarWidget {
     return n !== "" && n !== "?" && n.indexOf("Unknown device") !== 0
   }
 
+  // True for the path:number id a device gets while it has no serial to give.
+  function standInId(d) { return String(d.id) === d.path + ":" + d.number }
+
   // target: "path:number" reads just that receiver pairing (one device
   // woke, or its backlight was switched); omitted reads everything.
   function refresh(target) {
@@ -546,6 +549,9 @@ BarWidget {
       var directSameId = -1
       var directSameIdCount = 0
       var nodeAt = -1
+      var dongleAt = -1
+      var dongleCount = 0
+      var dongleSameNode = false
       for (var n = 0; n < previous.length; n++) {
         var p = previous[n]
         if (!p) continue
@@ -555,6 +561,13 @@ BarWidget {
           directSameId = n
         }
         if (!d.receiver && !p.receiver && p.path === d.path && p.number === d.number) nodeAt = n
+        // A headset dongle holds one headset: its row is this one when either
+        // side lacks a serial. The hidraw node decides between two dongles.
+        if (d.oneSlot && sameLink(p, d) && (standInId(d) || standInId(p))) {
+          dongleCount++
+          if (!dongleSameNode) dongleAt = n
+          if (p.path === d.path) dongleSameNode = true
+        }
       }
       if (oldAt >= 0) old = previous[oldAt]
       else if (!d.receiver && directSameIdCount === 1) {
@@ -567,6 +580,11 @@ BarWidget {
         oldAt = nodeAt
         old = previous[oldAt]
         if (!d.online) d.id = old.id
+      } else if (dongleSameNode || dongleCount === 1) {
+        // Switched off, the headset gives no serial: keep the one already read.
+        oldAt = dongleAt
+        old = previous[oldAt]
+        if (standInId(d) && !standInId(old)) d.id = old.id
       }
       if (old) previous[oldAt] = null
       if (partial && old) placedAt[oldAt] = merged.length
@@ -648,8 +666,12 @@ BarWidget {
       // Hiding an asleep twin leaves it in `devices`, so it is still here
       // to match the next read. Drop it only when its receiver was listed
       // in full and it was not among the pairings — that is an unpair.
+      // A direct row that never had a name, a battery or a serial holds nothing
+      // to keep, and its node number may be another device's by now. Headset
+      // dongles used to be listed that way, one row per node they had been on.
       if ((gone.receiver && gone.path && listed[gone.path])
-          || (!gone.receiver && directNodes[gone.path + ":" + gone.number])) {
+          || (!gone.receiver && directNodes[gone.path + ":" + gone.number])
+          || (!gone.receiver && !gone.battery && !reportedName(gone.name) && standInId(gone))) {
         delete lowNotified[gone.id]
         forgotten = true
         continue
