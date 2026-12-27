@@ -82,16 +82,26 @@ def consistent(dev):
     device for a different feature at the same moment, this process can take
     that reply as its own and cache the wrong slot for, e.g., the battery.
     Asking again catches that: a clash twice in a row is very unlikely.
+
+    A headset behind its dongle has two tables, the dongle's and its own, and
+    its own features can only be asked through the dongle's bridge: the dongle
+    answers them with an error.
     """
     from logitech_receiver import hidpp20
 
     features = getattr(dev, "features", None)
     if not isinstance(features, hidpp20.FeaturesArray):
         return True  # HID++ 1.0 devices use fixed registers, not feature slots
+    bridged = getattr(dev, "_centurion_sub_features", ())
     for feature, index in list(dict.items(features)):
-        if index is None or int(feature) == 0:  # ROOT is always slot 0
+        # A string key is a feature Solaar has no name for: nothing reads it.
+        if index is None or isinstance(feature, str) or int(feature) == 0:  # ROOT is always slot 0
             continue
-        reply = dev.request(0x0000, struct.pack("!H", int(feature)))
+        query = struct.pack("!H", int(feature))
+        if feature in bridged:
+            reply = dev.centurion_bridge_request(0x00, 0x00, *query)  # slot 0: the headset's ROOT
+        else:
+            reply = dev.request(0x0000, query)
         if reply is None or reply[0] != (index or 0):
             return False
     return True

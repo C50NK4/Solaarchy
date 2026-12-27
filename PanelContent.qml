@@ -42,6 +42,8 @@ Item {
           BorderSurface {
             anchors.fill: parent
             anchors.margins: -Style.space(4)
+            anchors.leftMargin: -Style.space(6)
+            anchors.rightMargin: -Style.space(6)
             radius: Style.cornerRadius
             color: heroMouse.containsMouse || content.view.hasCursorOn("icons")
               ? Style.hoverFillFor(content.view.fg, content.view.fg) : "transparent"
@@ -62,6 +64,8 @@ Item {
             id: heroMouse
             anchors.fill: parent
             anchors.margins: -Style.space(4)
+            anchors.leftMargin: -Style.space(6)
+            anchors.rightMargin: -Style.space(6)
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onContainsMouseChanged: content.view.hoverAction("icons", containsMouse)
@@ -536,6 +540,11 @@ Item {
     IconSection {
       title: "DEVICES"
       icons: Icons.deviceRow("filled").concat(Icons.deviceRow("outline"))
+    }
+
+    IconSection {
+      title: "HEADSET"
+      icons: Icons.headsetRow()
     }
 
     // The user's own icons, with the "+" tile always last so the section is

@@ -37,13 +37,14 @@ Panel {
   readonly property var actions: {
     if (page === "icons") {
       // Mirrors PanelContent.qml's picker sections and their order exactly
-      // (SOLAAR, then the DEVICES rows, each led by its auto pick, then YOUR
-      // OWN) so arrow-key navigation always matches the tile grid it walks,
+      // (SOLAAR, then the DEVICES rows, each led by its auto pick, HEADSET,
+      // then YOUR OWN) so arrow-key navigation always matches the tile grid it walks,
       // rather than relying on icons.js's flat list happening to be in that
       // order.
       var pickerIcons = [Icons.byId("solaar")]
         .concat(Icons.deviceRow("filled"))
         .concat(Icons.deviceRow("outline"))
+        .concat(Icons.headsetRow())
         .concat(w ? w.customIcons : [])
       var picker = ["back"]
       for (var i = 0; i < pickerIcons.length; i++) picker.push("icon:" + pickerIcons[i].id)
@@ -252,7 +253,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: keyCatcher
-    contentWidth: panel.fittedContentWidth(Style.space(290))
+    contentWidth: panel.fittedContentWidth(Style.space(340))
     contentHeight: panel.fittedContentHeight(content.implicitHeight)
 
     PanelKeyCatcher {
@@ -275,7 +276,13 @@ Panel {
       // with add-ons, several open sections), as the stock panels do.
       Flickable {
         id: scroll
+        // Room on each side for the hover backgrounds that reach past the
+        // content, taken from the card's padding: clipped at the content's
+        // edge, the header button looked cut off.
+        readonly property int bleed: Style.space(6)
         anchors.fill: parent
+        anchors.leftMargin: -bleed
+        anchors.rightMargin: -bleed
         contentWidth: width
         contentHeight: content.implicitHeight
         clip: true
@@ -286,7 +293,8 @@ Panel {
         // passed at creation so no binding ever sees them unset.
         Loader {
           id: content
-          width: scroll.width
+          x: scroll.bleed
+          width: scroll.width - 2 * scroll.bleed
         }
       }
     }

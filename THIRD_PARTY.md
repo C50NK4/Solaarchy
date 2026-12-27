@@ -24,12 +24,13 @@ this project.
 Solaarchy is not affiliated with or endorsed by the Solaar project. It uses
 Solaar, which must be installed separately (GPL-2.0-or-later).
 
-## Device icons (`mouse`, `keyboard`, `combo`, and their `-outline` versions)
+## Device icons (`mouse`, `keyboard`, `headset`, the `combo` and `-headset` rows, and their `-outline` versions)
 
 - **Source:** [Material Symbols](https://fonts.google.com/icons) by Google,
-  `@material-symbols/svg-400` 0.47.2, outlined style: `mouse` and `keyboard`,
-  each in its filled and unfilled form
+  `@material-symbols/svg-400` 0.47.2, outlined style: `mouse`, `keyboard` and
+  `headphones` (`headset` here), each in its filled and unfilled form
 - **License:** [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
 - **Changes:** moved and rescaled on one shared scale so every device icon keeps
-  the same stroke weight; `combo` and `combo-outline` place the keyboard and
-  the mouse side by side, bottom-aligned, in one path.
+  the same stroke weight; `combo`, `combo-headset`, `keyboard-headset`,
+  `mouse-headset` and their `-outline` versions place those glyphs side by
+  side, bottom-aligned, in one path.

@@ -48,13 +48,17 @@
           "mouse",
           "keyboard",
           "combo",
+          "headset",
+          "combo-headset",
           "auto-outline",
           "mouse-outline",
           "keyboard-outline",
-          "combo-outline"
+          "combo-outline",
+          "headset-outline",
+          "combo-headset-outline"
         ],
         "defaultValue": "solaar",
-        "description": "solaar, or a device icon: auto (follows your devices), mouse, keyboard, combo, each also as -outline. To use your own artwork instead, see customIcon."
+        "description": "solaar, or a device icon: auto (follows your devices), mouse, keyboard, combo (keyboard + mouse), headset, combo-headset, each also as -outline. To use your own artwork instead, see customIcon."
       },
       {
         "key": "customIcon",
