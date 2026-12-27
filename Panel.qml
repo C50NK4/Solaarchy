@@ -32,6 +32,8 @@ Panel {
   property string drawerId: ""
   // Settings' notification switches, folded away until asked for.
   property bool notificationsOpen: false
+  // The main page's list of hidden devices, folded the same way.
+  property bool hiddenOpen: false
 
   // Keyboard-cursor targets for the current page, in reading order.
   readonly property var actions: {
@@ -97,6 +99,11 @@ Panel {
           }
         }
         list.push("hide:" + d.id)
+      }
+      if (w.hiddenDevices.length > 0) {
+        if (w.shown.length > 0) list.push("hidden-more")
+        if (hiddenOpen || w.shown.length === 0)
+          for (var k = 0; k < w.hiddenDevices.length; k++) list.push("unhide:" + w.hiddenDevices[k].id)
       }
       for (var u = 0; u < w.unrecognized.length; u++) list.push("reconnect:" + w.unrecognized[u].address)
     }
@@ -198,7 +205,10 @@ Panel {
     else if (verb === "hide") {
       if (device) { drawerId = ""; w.setHidden(device, true) }
     }
+    else if (verb === "hidden-more") hiddenOpen = !hiddenOpen
     else if (verb === "unhide") {
+      // The first one shown again must not fold the rest away.
+      if (page === "main") hiddenOpen = true
       for (var i = 0; i < w.hiddenDevices.length; i++)
         if (String(w.hiddenDevices[i].id) === arg) w.setHidden(w.hiddenDevices[i], false)
     }
@@ -242,6 +252,7 @@ Panel {
       page = "main"
       drawerId = ""
       notificationsOpen = false
+      hiddenOpen = false
     }
   }
 

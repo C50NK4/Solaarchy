@@ -130,8 +130,8 @@ In the panel:
   its drawer:
   - Circadian for that keyboard (follow or skip), when that built-in add-on
     is on
-  - **Hide this device**, for a pairing you don't care about; Settings brings
-    it back
+  - **Hide this device**, for a pairing you don't care about; it stays listed
+    under the devices, folded, to show it again (Settings has the list too)
   - a section per capability something fills, such as an
     [add-on](addons/ADDONS.md), and the device's other capabilities on one
     line
