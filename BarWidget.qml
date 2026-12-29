@@ -59,6 +59,7 @@ BarWidget {
   readonly property int refreshIntervalSec: intSetting("refreshIntervalSec", 300, 60, 3600)
   readonly property int lowThreshold: intSetting("lowThreshold", 15, 5, 50)
   readonly property bool hideWhenDisconnected: boolSetting("hideWhenDisconnected", true)
+  readonly property bool hideWhenNoneOnline: boolSetting("hideWhenNoneOnline", false)
   readonly property bool notifyLowBattery: boolSetting("notifyLowBattery", true)
   readonly property bool notifyCritical: boolSetting("notifyCritical", true)
   readonly property bool notifyConnection: boolSetting("notifyConnection", false)
@@ -315,6 +316,14 @@ BarWidget {
   property bool presentNow: false
   readonly property bool hardwarePresent: lastError !== ""
     || (loaded ? presentNow : devices.length > 0 || receivers.length > 0)
+
+  // For hideWhenNoneOnline: a device connected now, or something only the
+  // panel can tell or fix (a failed read, a Bluetooth device to reconnect).
+  // Counts `devices`, not `shown`: hiding the one connected device in the
+  // panel must not take away the way to show it again.
+  readonly property bool worthShowing: lastError !== "" || warnings.length > 0
+    || unrecognized.length > 0 || reconnecting !== ""
+    || devices.some(function(d) { return d.online })
 
   function localPath(name) {
     return decodeURIComponent(Qt.resolvedUrl(name).toString().replace(/^file:\/\//, ""))
@@ -1365,8 +1374,10 @@ BarWidget {
   }
 
   // Hidden like the stock power widget on a desktop: the bar gives the slot
-  // back, and the listener brings it back when a receiver is plugged in.
-  visible: !hideWhenDisconnected || hardwarePresent
+  // back, and the listener brings it back when a receiver is plugged in, or,
+  // with hideWhenNoneOnline, when a device connects. An open panel stays.
+  visible: (!hideWhenDisconnected || hardwarePresent)
+    && (!hideWhenNoneOnline || opened || worthShowing)
   onVisibleChanged: if (!visible) close()
   onBarChanged: injectPanel()
 
