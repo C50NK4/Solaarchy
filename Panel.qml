@@ -61,7 +61,7 @@ Panel {
       settings.push("notify-more")
       if (notificationsOpen)
         settings.push("notify-low", "low-minus", "low-plus", "notify-critical", "notify-connection")
-      settings.push("hide-bar")
+      settings.push("hide-bar", "hide-offline")
       for (var h = 0; h < w.hiddenDevices.length; h++) settings.push("unhide:" + w.hiddenDevices[h].id)
       for (var c = 0; c < w.curatedAddons.length; c++) {
         var curated = w.curatedAddons[c]
@@ -224,6 +224,7 @@ Panel {
     else if (verb === "notify-critical") w.saveSetting("notifyCritical", !w.notifyCritical)
     else if (verb === "notify-connection") w.saveSetting("notifyConnection", !w.notifyConnection)
     else if (verb === "hide-bar") w.saveSetting("hideWhenDisconnected", !w.hideWhenDisconnected)
+    else if (verb === "hide-offline") w.saveSetting("hideWhenNoneOnline", !w.hideWhenNoneOnline)
     else if (verb === "low-minus") w.stepSetting("lowThreshold", w.lowThreshold, -5, 5, 50)
     else if (verb === "low-plus") w.stepSetting("lowThreshold", w.lowThreshold, 5, 5, 50)
     // An action that adds or drops others (a drawer, the reset button next

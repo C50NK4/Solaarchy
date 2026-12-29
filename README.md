@@ -34,7 +34,8 @@ app. Read through [Solaar](https://github.com/pwr-Solaar/Solaar).
 - An **auto** bar icon that shows the keyboard, the mouse, or both, whichever
   are on
 - The widget hides itself while no receiver is plugged in and no Logitech
-  device is connected or paired over Bluetooth (optional)
+  device is connected or paired over Bluetooth (optional), or, if you prefer,
+  as soon as no device is connected
 - Last readings survive shell restarts
 
 Solaarchy ships no vendor logos and is not affiliated with, or endorsed by,
@@ -173,6 +174,7 @@ omarchy bar move io.github.c50nk4.solaarchy --section right
 | `notifyConnection`     | `false`  | Notify when a device has had no link for 5 minutes, and when it comes back         |
 | `refreshIntervalSec`   | `300`    | Backup poll. Connection changes are picked up immediately either way               |
 | `hideWhenDisconnected` | `true`   | Hide the widget while no receiver is plugged in and no Logitech device is connected or paired over Bluetooth |
+| `hideWhenNoneOnline`   | `false`  | Also hide the widget while no device is connected, even with a receiver plugged in or a device paired. A sleeping device is not connected |
 | `circadian`            | `true`   | Built-in add-on: backlight on at civil dusk, off at civil dawn, see [Circadian](#circadian) |
 | `circadianOffset`      | `0`      | Minutes the light goes on before dusk and off after dawn (−120 to 120; negative: after and before) |
 | `circadianLocation`    | *(empty)*| `lat, lon` for dusk and dawn. Empty means Omarchy's weather location, else your timezone's city |
@@ -439,7 +441,11 @@ Solaarchy does:
 - **"could not open 046d:…: Permission denied"**: Solaar's udev rule hasn't
   applied yet. Replug the receiver or log out and back in.
 - **The widget doesn't appear**: no receiver is plugged in, no Logitech device
-  is connected or paired over Bluetooth, and `hideWhenDisconnected` is on. Run
+  is connected or paired over Bluetooth, and `hideWhenDisconnected` is on; or
+  `hideWhenNoneOnline` is on and no device is connected or awake. The panel
+  can't be opened then: to get the icon back, connect a device, or run
+  `omarchy bar set io.github.c50nk4.solaarchy hideWhenNoneOnline false --json`.
+  Otherwise, run
   `omarchy plugin list --json | jq '.[] | select(.id == "io.github.c50nk4.solaarchy")'`
   to check that it's enabled, and `qs log -p "$OMARCHY_PATH/shell" --tail 100`
   for errors.

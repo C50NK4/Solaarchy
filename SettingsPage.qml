@@ -220,6 +220,22 @@ Column {
         onHovered: function(h) { page.view.hoverAction("hide-bar", h) }
       }
     }
+
+    OptionRow {
+      view: page.view
+      glyph: "󰌸"
+      label: "Hide when none connected"
+      caption: "Even with a receiver plugged in or a device paired. A sleeping device is not connected."
+
+      ToggleSwitch {
+        anchors.verticalCenter: parent.verticalCenter
+        checked: page.w.hideWhenNoneOnline
+        foreground: page.view.fg
+        hasCursor: page.view.hasCursorOn("hide-offline")
+        onToggled: page.w.saveSetting("hideWhenNoneOnline", !page.w.hideWhenNoneOnline)
+        onHovered: function(h) { page.view.hoverAction("hide-offline", h) }
+      }
+    }
   }
 
   Column {

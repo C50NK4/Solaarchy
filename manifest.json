@@ -27,6 +27,7 @@
       "refreshIntervalSec": 300,
       "lowThreshold": 15,
       "hideWhenDisconnected": true,
+      "hideWhenNoneOnline": false,
       "notifyLowBattery": true,
       "notifyCritical": true,
       "notifyConnection": false,
@@ -117,6 +118,13 @@
         "label": "Hide when no Logitech hardware is here",
         "description": "Hide the widget while no Logitech receiver is plugged in, no Logitech device is connected by cable or Bluetooth, and none is paired over Bluetooth. It reappears when one is plugged in or paired.",
         "defaultValue": true
+      },
+      {
+        "key": "hideWhenNoneOnline",
+        "type": "boolean",
+        "label": "Hide when no device is connected",
+        "description": "Also hide the widget while no Logitech device is connected, even with a receiver plugged in or a device paired over Bluetooth. Asleep and switched off look the same, so sleeping devices count as not connected. It reappears when a device connects.",
+        "defaultValue": false
       },
       {
         "key": "circadian",
