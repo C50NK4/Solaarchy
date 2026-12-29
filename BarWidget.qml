@@ -917,6 +917,9 @@ BarWidget {
     })
     if (!found) return false
     devices = next
+    // Published too, or a read that finds the device back exactly as before
+    // would match the list from before the drop and leave it offline.
+    lastDeviceSignature = deviceSignature(next)
     // A read already under way may have pinged before the link dropped.
     if (statusProc.running) queueRefresh(path + ":" + number)
     checkConnections(null)
